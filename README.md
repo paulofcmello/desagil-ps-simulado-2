@@ -93,12 +93,6 @@ Você foi contratado para implementar uma parte da arquitetura básica dessa pla
 
 ```mermaid
 classDiagram
-    class Item {
-        -String nome
-        -double preco
-        -int quantidade
-        +subtotal() double
-    }
     class Cupom {
         <<abstract>>
         -String codigo
@@ -116,16 +110,11 @@ classDiagram
     class Pedido {
         -int id
         -String bairro
-        -List~Item~ itens
+        -double valor
         -Cupom cupom
         -Entregador entregador
         -boolean entregue
-        +totalItens() int
-        +getItem(int indice) Item
-        +adiciona(Item item) void
-        +subtotal() double
         +total() double
-        +maisCaro() Item
         +entrega() void
     }
     class Entregador {
@@ -140,41 +129,22 @@ classDiagram
         +entrega(int indice) void
         +entregasEm(String bairro) int
     }
-    class Restaurante {
-        -String nome
-        -List~Entregador~ entregadores
-        +despacha(Pedido pedido) Entregador
-        +faturamento() double
-    }
     Cupom <|-- CupomPercentual
     Cupom <|-- CupomFixo
-    Pedido o--> Item
     Pedido --> Cupom
     Pedido --> Entregador
     Entregador o--> Pedido
-    Restaurante o--> Entregador
 ```
 
 Use os nomes de classes, métodos e atributos que estão no diagrama acima. Evite, em particular, acentos e cedilhas.
-
-#### Item (`Item.java`)
-
-Possui um nome (string) que pode ser lido por código de outras classes, não pode ser escrito por código de outras classes e deve ser recebido na construção.
-
-Possui um preço unitário (real) que pode ser lido por código de outras classes, não pode ser escrito por código de outras classes e deve ser recebido na construção… com uma ressalva: se o preço recebido for negativo, ele deve ser corrigido para 0.
-
-Possui uma quantidade (inteiro) que pode ser lida por código de outras classes, não pode ser escrita por código de outras classes e deve ser recebida na construção… com uma ressalva: ela deve estar entre 1 e 10. Ou seja:
-
-- se a quantidade recebida for menor que 1, ela deve ser corrigida para 1;
-- se a quantidade recebida for maior que 10, ela deve ser corrigida para 10.
-
-Possui um método que não recebe nada e devolve o preço multiplicado pela quantidade.
 
 #### Cupom (`Cupom.java`)
 
 Possui um código (string) que pode ser lido por código de outras classes, não pode ser escrito por código de outras classes e deve ser recebido na construção.
 
-Possui um valor mínimo de pedido (real) que pode ser lido por código de outras classes, não pode ser escrito por código de outras classes e deve ser recebido na construção… com a mesma ressalva do preço do item: se for negativo, deve ser corrigido para 0.
+Possui um valor mínimo de pedido (real) que pode ser lido por código de outras classes, não pode ser escrito por código de outras classes e deve ser recebido na construção… com uma ressalva: ele não pode ser negativo. Ou seja:
+
+- se o mínimo recebido for menor que 0, ele deve ser corrigido para 0.
 
 Possui um método que recebe um total e devolve um booleano que indica se o cupom é válido para esse total, ou seja, se o total é maior ou igual ao mínimo.
 
@@ -189,7 +159,10 @@ Possui um método que recebe um total e devolve um real. Esse método deve:
 
 É um caso particular de cupom.
 
-Possui um percentual (inteiro) que pode ser lido por código de outras classes, não pode ser escrito por código de outras classes e deve ser recebido na construção, junto com o código e o mínimo… com uma ressalva: ele deve estar entre 5 e 50, com a mesma lógica de correção da quantidade do item.
+Possui um percentual (inteiro) que pode ser lido por código de outras classes, não pode ser escrito por código de outras classes e deve ser recebido na construção, junto com o código e o mínimo… com uma ressalva: ele deve estar entre 5 e 50. Ou seja:
+
+- se o percentual recebido for menor que 5, ele deve ser corrigido para 5;
+- se o percentual recebido for maior que 50, ele deve ser corrigido para 50.
 
 Sobrescreve o método que recebe um total e devolve o desconto. Para um cupom percentual, o desconto é o percentual do total. Por exemplo, 10% de 100.0 é 10.0.
 
@@ -212,7 +185,7 @@ Possui um identificador inteiro que pode ser lido por código de outras classes,
 
 Possui um bairro de entrega (string) que pode ser lido por código de outras classes, não pode ser escrito por código de outras classes e deve ser recebido na construção.
 
-Possui uma lista de itens que não pode ser lida nem escrita por código de outras classes e deve ser inicializada como vazia.
+Possui um valor (real) que pode ser lido por código de outras classes, não pode ser escrito por código de outras classes e deve ser recebido na construção… com a mesma ressalva do mínimo do cupom: se for negativo, deve ser corrigido para 0.
 
 Possui um cupom (objeto do tipo `Cupom`) que pode ser lido e escrito por código de outras classes e deve ser inicializado como `null`. Essa inicialização indica que o pedido começa sem cupom.
 
@@ -220,29 +193,14 @@ Possui um entregador (objeto do tipo `Entregador`) que pode ser lido e escrito p
 
 Possui um booleano que indica se o pedido foi entregue. Esse booleano pode ser lido por código de outras classes, não pode ser escrito por código de outras classes e deve ser inicializado como `false`.
 
-Possui um método que não recebe nada e devolve o total de itens da lista.
+Possui um método que não recebe nada e devolve um real. Esse método deve:
 
-Possui um método que recebe um índice e devolve o item correspondente a esse índice na lista.
+- se o pedido tem cupom **e** esse cupom é válido para o valor do pedido, devolver o resultado de aplicar o cupom ao valor;
+- caso contrário, devolver o próprio valor.
 
-Possui um método que recebe um item e não devolve nada. Esse método deve:
+Note que, se o pedido tiver um cupom inválido, esse método **não** deve lançar exceção.
 
-- se o pedido já foi entregue, lançar uma `IllegalStateException` com a mensagem `"pedido já entregue"`;
-- se a lista já tem um item com o mesmo nome, lançar uma `IllegalArgumentException` com a mensagem `"item repetido"`;
-- caso contrário, adicionar o item à lista.
-
-Possui um método `subtotal` que não recebe nada e devolve a soma dos subtotais de todos os itens da lista.
-
-Possui um método `total` que não recebe nada e devolve um real. Esse método deve:
-
-- calcular o subtotal do pedido;
-- se o pedido tem cupom **e** esse cupom é válido para o subtotal, devolver o resultado de aplicar o cupom ao subtotal;
-- caso contrário, devolver o próprio subtotal.
-
-Note que, se o pedido tiver um cupom inválido, o total **não** deve lançar exceção.
-
-Possui um método que não recebe nada e devolve o item mais caro, ou seja, o item com o **maior subtotal**. Em caso de empate, devolve o que aparece primeiro na lista. Se a lista estiver vazia, devolve `null`.
-
-Possui um método `entrega` que não recebe nada e não devolve nada. Esse método deve:
+Possui um método que não recebe nada e não devolve nada. Esse método deve:
 
 - se o pedido não tem entregador, lançar uma `IllegalStateException` com a mensagem `"pedido sem entregador"`;
 - se o pedido já foi entregue, lançar uma `IllegalStateException` com a mensagem `"pedido já entregue"`;
@@ -252,7 +210,7 @@ Possui um método `entrega` que não recebe nada e não devolve nada. Esse méto
 
 Possui um nome (deduza o tipo) que pode ser lido por código de outras classes, não pode ser escrito por código de outras classes e deve ser recebido na construção.
 
-Possui uma capacidade (inteiro), que é o máximo de pedidos em aberto que ele pode carregar ao mesmo tempo. Ela pode ser lida por código de outras classes, não pode ser escrita por código de outras classes e deve ser recebida na construção… com uma ressalva: ela deve estar entre 1 e 3, com a mesma lógica de correção da quantidade do item.
+Possui uma capacidade (inteiro), que é o máximo de pedidos em aberto que ele pode carregar ao mesmo tempo. Ela pode ser lida por código de outras classes, não pode ser escrita por código de outras classes e deve ser recebida na construção… com uma ressalva: ela deve estar entre 1 e 3, com a mesma lógica de correção do percentual do cupom.
 
 Possui uma lista de pedidos que não pode ser lida nem escrita por código de outras classes e deve ser inicializada como vazia.
 
@@ -283,32 +241,10 @@ Possui um método que recebe um índice e não devolve nada. Esse método deve:
 
 Possui um método que recebe um bairro e devolve quantas entregas foram feitas nesse bairro. Se o bairro não está no dicionário, devolve 0.
 
-#### Restaurante (`Restaurante.java`)
-
-Possui um nome (deduza o tipo) que pode ser lido por código de outras classes, não pode ser escrito por código de outras classes e deve ser recebido na construção.
-
-Possui uma lista de entregadores que não pode ser lida nem escrita por código de outras classes e deve ser recebida na construção.
-
-Possui um método que recebe um pedido e devolve um entregador. Esse método deve:
-
-- entre os entregadores que **não estão lotados** (ou seja, cujos pedidos em aberto são menos que a capacidade), escolher o que tem **menos** pedidos em aberto. Em caso de empate, escolher o que aparece primeiro na lista;
-- se nenhum entregador estiver disponível, lançar uma `IllegalStateException` com a mensagem `"nenhum entregador disponível"`;
-- caso contrário, fazer o escolhido aceitar o pedido e devolver o escolhido.
-
-Se quiser, pode usar a constante `Integer.MAX_VALUE`.
-
-Possui um método que não recebe nada e devolve o faturamento do restaurante, ou seja, a soma dos totais de todos os pedidos **entregues** de todos os entregadores.
-
 
 ### Questão 3
 
 Para verificar o funcionamento das classes acima, espera-se os casos de teste abaixo.
-
-#### Testes de item (`ItemTest.java`)
-
-- **constroi:** Cria um item com preço 40.0 e quantidade 2 e confirma que o nome, o preço e a quantidade são os que foram passados e que o subtotal é 80.0.
-- **abaixo:** Cria um item com preço -5.0 e quantidade 0 e confirma que o preço é 0.0, a quantidade é 1 e o subtotal é 0.0.
-- **acima:** Cria um item com preço 6.0 e quantidade 15 e confirma que a quantidade é 10 e o subtotal é 60.0.
 
 #### Testes de cupom percentual (`CupomPercentualTest.java`)
 
@@ -317,70 +253,45 @@ Para verificar o funcionamento das classes acima, espera-se os casos de teste ab
   - o mínimo do primeiro é 0.0 e o do segundo é 30.0;
   - o percentual do primeiro é 5 e o do segundo é 50.
 - **aplica:** Cria um cupom com mínimo 50.0 e percentual 10 e confirma que:
-  - ele é válido para o total 50.0;
-  - o desconto para 100.0 é 10.0;
-  - aplicado a 100.0, ele devolve 90.0.
-- **naoAplica:** Cria um cupom com mínimo 50.0 e percentual 10, confirma que ele não é válido para o total 49.0 e que aplicá-lo a 49.0 lança uma `IllegalArgumentException` com a mensagem `"cupom inválido"`.
+  - ele é válido para 50.0 e não é válido para 49.0;
+  - aplicado a 100.0, ele devolve 90.0;
+  - aplicá-lo a 49.0 lança uma `IllegalArgumentException` com a mensagem `"cupom inválido"`.
 
 #### Testes de cupom fixo (`CupomFixoTest.java`)
 
 - **valido:** Cria um cupom com mínimo 30.0 e valor 20.0 e confirma que:
   - ele não é válido para 25.0 (abaixo do mínimo);
   - ele não é válido para 35.0 (acima do mínimo, mas menos que o dobro do valor);
-  - ele é válido para 40.0.
-- **aplica:** Cria um cupom com mínimo 30.0 e valor 20.0 e confirma que:
-  - aplicado a 50.0, ele devolve 30.0;
-  - aplicá-lo a 35.0 lança uma `IllegalArgumentException` com a mensagem `"cupom inválido"`.
+  - ele é válido para 40.0;
+  - aplicado a 50.0, ele devolve 30.0.
 
 #### Testes de pedido (`PedidoTest.java`)
 
-- **constroi:** Cria um pedido e confirma que:
+- **constroi:** Cria um pedido com valor -5.0 e confirma que:
   - o identificador e o bairro são os que foram passados;
-  - o total de itens é zero;
+  - o valor e o total são 0.0;
   - ele não tem cupom nem entregador;
-  - ele não foi entregue;
-  - o item mais caro é `null`.
-- **repetido:** Cria um pedido, adiciona um item e tenta adicionar outro item com o mesmo nome. Confirma que uma `IllegalArgumentException` com a mensagem `"item repetido"` é lançada e que a lista tem o conteúdo e o tamanho esperados.
-- **semCupom:** Cria um pedido sem cupom com dois itens de subtotais 40.0 e 10.0 e confirma que o subtotal e o total são 50.0.
-- **comCupom:** Cria um pedido com dois itens de subtotais 40.0 e 10.0 e um cupom válido para 50.0 que, aplicado a 50.0, devolve 45.0. Confirma que o total é 45.0 e que o cupom foi aplicado.
-- **cupomInvalido:** Cria um pedido com um item de subtotal 40.0 e um cupom **inválido** para 40.0. Confirma que o total é 40.0 e que o cupom **não** foi aplicado.
-- **maisCaro:** Cria um pedido com três itens de subtotais 10.0, 40.0 e 40.0, nessa ordem. Confirma que o mais caro é o segundo.
-- **entrega:** Cria um pedido, define um entregador e entrega. Confirma que:
-  - ele foi entregue;
-  - tentar adicionar um item lança uma `IllegalStateException` com a mensagem `"pedido já entregue"`;
-  - o total de itens continua zero.
+  - ele não foi entregue.
+- **comCupom:** Cria um pedido de valor 50.0 com um cupom válido para 50.0 que, aplicado a 50.0, devolve 45.0. Confirma que o total é 45.0 e que o cupom foi aplicado.
+- **cupomInvalido:** Cria um pedido de valor 40.0 com um cupom **inválido** para 40.0. Confirma que o total é 40.0 e que o cupom **não** foi aplicado.
 - **naoEntrega:** Cria um pedido, tenta entregar e confirma que uma `IllegalStateException` com a mensagem `"pedido sem entregador"` é lançada e que ele não foi entregue.
 
 #### Testes de entregador (`EntregadorTest.java`)
 
-- **constroi:** Cria um entregador com capacidade 0 e outro com capacidade 5. Confirma que:
-  - o nome do primeiro é o que foi passado;
-  - as capacidades são 1 e 3;
-  - o primeiro tem zero pedidos, zero pedidos em aberto e zero entregas em qualquer bairro.
-- **aceita:** Cria um entregador com capacidade 2 e faz ele aceitar dois pedidos. Confirma que:
+- **aceita:** Cria um entregador com capacidade 5 e faz ele aceitar dois pedidos. Confirma que:
+  - o nome é o que foi passado e a capacidade é 3;
   - ele foi definido como entregador em ambos;
   - a lista de pedidos tem o conteúdo e o tamanho esperados;
   - ele tem dois pedidos em aberto.
 - **naoAceita:** Cria um entregador, tenta fazer ele aceitar um pedido que já tem entregador e confirma que uma `IllegalArgumentException` com a mensagem `"pedido já tem entregador"` é lançada e que a lista continua vazia.
-- **lotado:** Cria um entregador com capacidade 1, faz ele aceitar um pedido e tenta fazer ele aceitar outro. Confirma que:
+- **lotado:** Cria um entregador com capacidade 0, faz ele aceitar um pedido e tenta fazer ele aceitar outro. Confirma que:
+  - a capacidade é 1;
   - uma `IllegalStateException` com a mensagem `"entregador lotado"` é lançada;
   - ele **não** foi definido como entregador do segundo pedido;
   - a lista continua com um pedido só.
 - **entrega:** Cria um entregador com capacidade 3, faz ele aceitar três pedidos, dos bairros Pinheiros, Moema e Pinheiros, e entrega os três a partir de seus índices. Confirma que:
   - os três pedidos foram entregues;
   - ele fez 2 entregas em Pinheiros, 1 em Moema e 0 na Lapa.
-
-#### Testes de restaurante (`RestauranteTest.java`)
-
-- **despacha:** Cria um restaurante com quatro entregadores, nessa ordem:
-  - capacidade 3 e 3 em aberto;
-  - capacidade 3 e 2 em aberto;
-  - capacidade 2 e 1 em aberto;
-  - capacidade 3 e 1 em aberto.
-
-  Despacha um pedido e confirma que o entregador devolvido é o terceiro, que o terceiro aceitou o pedido e que nenhum outro aceitou.
-- **naoDespacha:** Cria um restaurante com dois entregadores lotados e confirma que despachar um pedido lança uma `IllegalStateException` com a mensagem `"nenhum entregador disponível"`.
-- **faturamento:** Cria um restaurante com dois entregadores. O primeiro tem dois pedidos: um entregue de total 50.0 e um não entregue de total 30.0. O segundo tem um pedido entregue de total 20.0. Confirma que o faturamento é 70.0.
 
 
 ### Questão 4
